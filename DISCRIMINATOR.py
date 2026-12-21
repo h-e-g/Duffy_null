@@ -1,10 +1,9 @@
 # -*- coding: utf-8 -*-
 """
-Guillaume laval: 11/01/2024
-A Deep learning alforithm to jointly estimate 
-    - SELECTION COEFFICIENT
-    - AGE of SELECTION
-from aDNA genotypes
+Guillaume laval: 31/08/2026
+A Deep learning alforithm to predict
+- data == true 
+- data == false
 """
 
 
@@ -80,7 +79,7 @@ verbose=My_verbose;
 
 #############   LOADING SETTINGS FOR CNN    ###################################
 #
-settings_cnn   ='SETTINGS_ARCHITECTURE.txt'
+settings_cnn   ='SETTINGS_DISCRIMINATOR.txt'
 myfile = open(settings_cnn, "r")
 ##### Reading the number of epochs for training
 myline = myfile.readline(); myline = myline.replace('\n', ''); myline = myline.replace('\r', '') ; x = myline.split("\t")
@@ -295,7 +294,7 @@ else:
 	#print ('TEMP EXIT FOR SAFETY');
 	#print ('UNCOMMENT AND RUN AGAIN');
 	#print("\n")
-	#exit()
+	exit()
 
 
 	##### Fitting the model
