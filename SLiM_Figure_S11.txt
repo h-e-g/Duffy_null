@@ -1,0 +1,556 @@
+initialize() {
+	
+	//####### POPULATION NOMENCLURE ######################################################
+	//#generation_time	#Ngene	#age(ya)	#age(gene.ago)	#generation
+	//25	5700	200000	800	4900
+	//	175000	700	5000
+	//	100000	400	5300
+	//	75000	300	5400
+	//	50000	200	5500
+	//	25000	100	5600
+	//####################################################################################
+	
+	//####### POPULATION NOMENCLURE ######################################################
+	//lineages p1* are african lineages 
+	//		p1  = West africa (AGR)										wAGR
+	//		[ arbitrary get the name of the initial pop ] 
+	//			p1   = West africa (AGR)									wAGR
+	//			p15  = West africa (AGR) BANTU SPEAKERS						BAN
+	//				p15  = WEST africa (AGR) BANTU SPEAKERS						wBAN
+	//				p16  = EAST africa (AGR) BANTU SPEAKERS						eBAN
+	//------------------------------------------------------------------------------------
+	//		p10 = South africa (Bushmen)								BHG
+	//------------------------------------------------------------------------------------
+	//		p11 = unknown location (RHG)								RHG
+	//			p11  = western RHG (arbitrary)								wRHG
+	//			p111 = eastern RHG (arbitrary)								eRHG
+	//------------------------------------------------------------------------------------
+	//		p12 = East africa (East-agriculturalists)					eAGR
+	//------------------------------------------------------------------------------------
+	//lineages p2* are european lineages 								EUR
+	//		p21 = CEU
+	//		p22 = GBR ...
+	//------------------------------------------------------------------------------------
+	//lineages p3* are asian lineages  									ASI
+	//		p31 = CHB
+	//		p32 = JPT ...	
+	//------------------------------------------------------------------------------------
+	//lineages p4* are american lineages  								AME 
+	//		p4  = 1000G	 north america 										nAME
+	//		p41 = 1000G	 south america 										sAME
+	//####################################################################################	
+	
+	//####### define various constants ###################################################
+	//defineConstant("onlyduffy",0); //TO SIMULATE a $LENGTH Kb region around duffy with recombination rate randomly drawn from 1000G maps	
+	defineConstant("onlyduffy",1); //TO SIMULATE only the duffy null mutation
+	
+	defineConstant("selint",$Scoef); //TO SIMULATE A NEUTRAL SITE is also possible to set $Scoef=0	
+	defineConstant("selage",$MUT_age);
+	defineConstant("onsetfreq",$STARTFREQ); //TO SIMULATE HARDSEEP set $STARTFREQ=0.0 (in the corresponding generation the script will set a single mutation, startcount=1)
+	defineConstant("lastgeneration",5700);	
+	
+	//////// NO SENS IN KERNER
+	////////WEST (p1)
+ 	defineConstant("location",1); // always occur in population 1
+	
+	////////EAST (p12)
+	//defineConstant("location",2);
+	
+	////////SOUTH (p10)
+	//defineConstant("location",3);		
+	
+	////////RHG (p11)
+	//defineConstant("location",4);
+	
+	
+	/////////////////////         frequency per generation      //////////////////////////
+	//
+	//defineConstant("freqpergeneration",1);
+	defineConstant("freqpergeneration",0);
+	//
+	//////////////////////////////////////////////////////////////////////////////////////
+	//####################################################################################	
+	
+	//####### define genomic region to simulate ##########################################
+	initializeMutationRate(2.36e-7);
+	initializeMutationType("m1", 0.5, "f", 0.0);
+	initializeGenomicElementType("g1", m1, 1.0);
+	
+	if(onlyduffy==1){
+	
+		initializeGenomicElement(g1, 0, 3);	
+		initializeRecombinationRate(1.5e-7);
+		
+	}else{		
+	
+		initializeGenomicElement(g1, 0, $LENGTH);
+		initializeRecombinationRate(1.5e-7);	
+		// read Recombination map
+		rm_lines=readFile("$RECMAP_file");
+		rm_rates=NULL;
+		rm_ends=NULL;
+		for (line in rm_lines){
+			components=strsplit(line,"\t");
+			//Code from sebastian
+			//rm_ends=c(rm_ends,asInteger(components[1]));
+			//rm_rates=c(rm_rates,asFloat(components[0]));		
+			
+			//inverse les colonnes
+			rm_ends=c(rm_ends,asInteger(components[0]));
+			// multiply the recombination rate by 10 !!!!!	
+			rm_rates=c(rm_rates,asFloat(components[1])*10);
+		}
+		initializeRecombinationRate(rm_rates,rm_ends);	
+	
+	}
+	//####################################################################################
+	
+	//####### define selection model to simulate #########################################
+	
+	initializeMutationType("m2",  0.5, "f", selint); // classic sweep (codominant)
+	
+	//####################################################################################
+	
+	
+	m2.convertToSubstitution = F; // to keep the fixed mutation in populations 	
+}
+
+	1 { 	
+		sim.addSubpop("p1", ---N_ANC---); 
+	}
+	
+	//------- ANCESTRAL populations (N1)
+	5000 late() {
+		// save this run identifier, used to save and restore
+		defineConstant("simID", getSeed());
+		
+		//sim.readFromPopulationFile("temp_ancestor.txt");
+		//sim.readFromPopulationFile("$ANCESTOR_file");
+		
+		p1.setSubpopulationSize(---N_1---);
+	}
+
+
+	//------- SOUTH AFRICAN LINEAGE		(split from p1) 
+	//Split with south africa (BHG): here 175Kya 
+	//5001 {
+	---T_BHG--- {
+			 //	WARNING !! SMALL SIZE WITHOUT ANY REASON BUT TO SAVE TIME DRUING TEST (NEED TO MODIFY IT)
+			 sim.addSubpopSplit("p10", ---N_10---, p1);	
+			
+		p10.setMigrationRates(c(p1), c(---m_wc---));
+		p1.setMigrationRates(c(p10), c(---m_wc---));
+	}
+	
+	
+	//------- RHG LINEAGE				(split from p1) 
+	//Split with rainforest hunter-gatherers (RHG): here 100Kya 
+	//5300 {
+	---T_RHG--- {
+			 //	WARNING !! SMALL SIZE WITHOUT ANY REASON BUT TO SAVE TIME DRUING TEST (NEED TO MODIFY IT)
+			 sim.addSubpopSplit("p11", ---N_11---, p1);  		
+			
+		p11.setMigrationRates(c(p1), c(---m_wc---));
+		p1.setMigrationRates(c(p11), c(---m_wc---));
+	}
+		//make eastern western RHG
+		//5500 {
+		---T_RHGwe--- {
+				//make eastern RHG  
+				sim.addSubpopSplit("p111", ---N_11---, p11);  		
+			
+			p111.setMigrationRates(c(p11), c(---m_wc---));
+			p11.setMigrationRates(c(p111), c(---m_wc---));
+		
+			p111.setMigrationRates(c(p1), c(---m_wc---));
+			p1.setMigrationRates(c(p111), c(---m_wc---));		
+		}
+	
+	
+	//------- EAST AFRICAN LINEAGE	eAGR (split from p1) 
+	//Split with East-Africa: here 75Kya 
+	//5400 {
+	---T_eAGR--- {
+			 sim.addSubpopSplit("p12", ---N_12---, p1);  	
+			
+		p12.setMigrationRates(c(p1), c(---m_wc---));
+		p1.setMigrationRates(c(p12), c(---m_wc---));
+	}
+		//East african expansion 20Kya ?
+		//5620 {		
+		---T_AGRexp--- {		
+				p12.setSubpopulationSize(---N_1NEOL---);		
+		}
+
+	//------- WEST AFRICAN LINEAGE	wAGR (p1)
+	//West african expansion 20Kya ?
+	//5620 {		
+	---T_AGRexp--- {		
+			p1.setSubpopulationSize(---N_1NEOL---);			
+	}
+	
+	//Split with Bantu speaker: here 10Kya (Schlebush + Oghuzan) 
+	//5660 {
+	---T_BAN--- {
+			 sim.addSubpopSplit("p15", ---N_1---, p1);  	
+		
+		p15.setMigrationRates(c(p1), c(---m_wc---));
+		p1.setMigrationRates(c(p15), c(---m_wc---));
+	}
+		
+		//------- BANTOU BAN (split from p1) 
+		//Split with eastern  westerent Bantu speaker: here 5Kya 
+		//5680 {
+		---T_BANew--- {
+			 	sim.addSubpopSplit("p16", ---N_1---, p15);  	
+				
+			p15.setMigrationRates(c(p16), c(---m_wc---));
+			p16.setMigrationRates(c(p15), c(---m_wc---));
+			
+			//At this time the so-called bantu expansion
+			p15.setSubpopulationSize(---N_BANT---);
+			p16.setSubpopulationSize(---N_BANT---);
+			
+			//At this time the bantu migration into africa
+			p12.setMigrationRates(p16, ---m_ban_2---);				
+			//p10.setMigrationRates(p15, ---m_ban_2---); //no admixture bewteen bantoue	and bushmen ??
+			p11.setMigrationRates(p15, ---m_ban_2---);			
+			p111.setMigrationRates(p16, ---m_ban_2---);
+			
+		}
+
+	//------- NON AFRICAN LINEAGE EURASIANS(split from p12) 
+	//Split with non-Africa Eurasians (0oA): here 50Kya  (the p2 lineage is the OoA linage)
+	//5500 {
+	---T_OoA--- {
+			//split from the ancestor of all agriculturalist (split between west-east AGR is 30kya here)  
+			sim.addSubpopSplit("p2", ---N_2---, p1);  
+		if (sim.generation <= ---T_eAGR--- ){
+			p2.setMigrationRates(c(p1), c(---m_bc---));
+			p1.setMigrationRates(c(p2), c(---m_bc---));
+		}else{
+			p2.setMigrationRates(c(p1, p12), c(---m_bc---, ---m_bc---));
+			p12.setMigrationRates(c(p1, p2), c(---m_wc---, ---m_bc---));
+			p1.setMigrationRates(c(p12, p2), c(---m_wc---, ---m_bc---));
+		}
+		
+	}
+		//------- ASIAN LINEAGE  (split from p2) 
+		//Split between Eurasians : here 35-40Kya based on Bergstrom Science 2020 paper 
+		//5550 {
+		---T_EURASIA--- {
+				//sim.addSubpopSplit("p3", 770, p2);  
+				sim.addSubpopSplit("p3", ---N_3---, p2); 
+			
+			if (sim.generation <= ---T_eAGR--- ){
+				p3.setMigrationRates(c(p1,p2), c(---m_bc---, ---m_wc---));
+				p2.setMigrationRates(c(p1,p3), c(---m_bc---, ---m_wc---));
+				p1.setMigrationRates(c(p3,p2), c(---m_bc---, ---m_bc---));
+			}else{
+				p3.setMigrationRates(c(p1, p12, p2), c(---m_bc---, ---m_bc---, ---m_wc---));
+				p2.setMigrationRates(c(p1, p12, p3), c(---m_bc---, ---m_bc---, ---m_wc---));
+				p12.setMigrationRates(c(p1, p2, p3), c(---m_wc---, ---m_bc---, ---m_bc---));
+				p1.setMigrationRates(c(p12, p2, p3), c(---m_wc---, ---m_bc---, ---m_bc---));
+			}
+			
+		}
+			//------- AMERICAN INEAGE (split from p3) 
+			//Split with american 15Kya
+			//5640 {		
+			---T_AMERICA--- {		
+					//sim.addSubpopSplit("p4", 770, p3);  
+					sim.addSubpopSplit("p4", ---N_4--- , p3);  			
+			}
+				//Split with south american 10Kya
+				//5660 {		
+				---T_SOUTHAMERICA--- {		
+					//sim.addSubpopSplit("p41", 770, p4);  	
+					sim.addSubpopSplit("p41", ---N_4--- , p4);  			
+				}
+	
+	
+	//additionnal bottleneck
+	////5500 {  p2.setSubpopulationSize(12); }
+	////5501 {  p2.setSubpopulationSize(2400); }
+	//5500 {  p2.setSubpopulationSize(---N_2---); }
+	//5501 {  p2.setSubpopulationSize(---N_2---); }
+	
+	////5550 {  p3.setSubpopulationSize(12); }
+	////5551 {  p3.setSubpopulationSize(2400); }
+	//5550 {  p3.setSubpopulationSize(---N_3---); }
+	//5551 {  p3.setSubpopulationSize(---N_3---); }
+
+	//------- NON AFRICAN LINEAGE EURASIANS (10Kya) 
+	// Agriculture
+	////5680 {  p1.setSubpopulationSize(10000); }
+	////5665 {  p12.setSubpopulationSize(10000); }
+	//5660 {  p2.setSubpopulationSize(---N_2NEOL---); }
+	//5660 {  p3.setSubpopulationSize(---N_3NEOL---); }
+	//5660 {  p4.setSubpopulationSize(---N_4NEOL---); }	
+	---T_NEOLexp--- {  p2.setSubpopulationSize(---N_2NEOL---); }
+	---T_NEOLexp--- {  p3.setSubpopulationSize(---N_3NEOL---); }
+	---T_NEOLexp--- {  p4.setSubpopulationSize(---N_4NEOL---); }
+	
+	
+	
+	
+	// Add new selected mutation in AGR at 250,000 position
+	$MUT_age late() {	
+		// save the curr state of the simulation
+		sim.outputFull("simstate_" + simID + ".txt");			
+		
+		if(location==1){
+			startcount=asInteger(p1.individualCount * onsetfreq );
+			if( startcount < 1 ){
+				startcount=1;
+			}
+			target = sample(p1.genomes, startcount);
+		}else if(location==2){
+			startcount=asInteger(p12.individualCount * onsetfreq );
+			if( startcount < 1 ){
+				startcount=1;
+			}
+			target = sample(p12.genomes, startcount);
+		}else if(location==3){
+			startcount=asInteger(p10.individualCount * onsetfreq );
+			if( startcount < 1 ){
+				startcount=1;
+			}
+			target = sample(p10.genomes, startcount);
+		}else if(location==4){
+			startcount=asInteger(p11.individualCount * onsetfreq );
+			if( startcount < 1 ){
+				startcount=1;
+			}
+			target = sample(p11.genomes, startcount);
+		}
+		target.addNewDrawnMutation(m2, 2);			
+		
+	}
+	
+	$MUT_age: late() {
+		mut = sim.mutationsOfType(m2);
+		if (size(mut) == 1){
+			tempfreq=0;
+			if(location==1){
+				tempfreq=sim.mutationFrequencies(p1, mut);
+			}else if(location==2){
+				tempfreq=sim.mutationFrequencies(p12, mut);
+			}else if(location==3){
+				tempfreq=sim.mutationFrequencies(p10, mut);
+			}else if(location==4){
+				tempfreq=sim.mutationFrequencies(p11, mut);
+			}
+			if (tempfreq > 0.4){
+				//cat(simID + ": ESTABLISHED\n");
+				sim.deregisterScriptBlock(self);
+			}			
+		} else {
+			cat(simID + ": LOST ? RESTARTING\n");
+			// go back to generation 1000
+			sim.readFromPopulationFile("simstate_" + simID + ".txt");
+			// start a newly seeded run by incrementing the previous seed
+			setSeed(getSeed() + 1);
+			
+			// re-introduce the sweep mutation
+			if(location==1){
+				nextstartcount=asInteger(p1.individualCount * onsetfreq );
+				if( nextstartcount < 1 ){
+					nextstartcount=1;
+				}
+				target = sample(p1.genomes, nextstartcount);
+			}else if(location==2){
+				nextstartcount=asInteger(p12.individualCount * onsetfreq );
+				if( nextstartcount < 1 ){
+					nextstartcount=1;
+				}
+				target = sample(p12.genomes, nextstartcount);
+			}else if(location==3){
+				nextstartcount=asInteger(p10.individualCount * onsetfreq );
+				if( nextstartcount < 1 ){
+					nextstartcount=1;
+				}
+				target = sample(p10.genomes, nextstartcount);
+			}else if(location==4){
+				nextstartcount=asInteger(p11.individualCount * onsetfreq );
+				if( nextstartcount < 1 ){
+					nextstartcount=1;
+				}
+				target = sample(p11.genomes, nextstartcount);
+			}
+			target.addNewDrawnMutation(m2, 2);
+		}
+	}
+	
+	
+	//////////////////////////////////////////////////////////////////////////////////////
+	//
+	//
+	//
+	5000: late() {
+		if(freqpergeneration==1){
+			//freq at each generation ===================================================================			
+			
+			if (sim.generation >= $MUT_age ){
+			
+				if (sim.generation == $MUT_age ){
+					cat( "-------------\n");
+				}
+				ageyears=(lastgeneration - sim.generation)*10*25;
+				cat( ageyears + "\tp1\t" + sim.generation  );
+			
+				duffy = sim.mutationsOfType(m2);freq=sim.mutationFrequencies(p1, duffy);			
+				cat( "\tp1\t" + freq );
+				
+				if (sim.generation > ---T_BAN--- ){
+					duffy = sim.mutationsOfType(m2);freq=sim.mutationFrequencies(p15, duffy);			
+					cat( "\tp15\t" + freq );
+				}else{
+					cat( "\tp15\t-1" );
+				}		
+				if (sim.generation > ---T_BANew--- ){
+					duffy = sim.mutationsOfType(m2);freq=sim.mutationFrequencies(p16, duffy);			
+					cat( "\tp16\t" + freq );
+				}else{
+					cat( "\tp16\t-1" );
+				}		
+				if (sim.generation > ---T_RHG--- ){
+					duffy = sim.mutationsOfType(m2);freq=sim.mutationFrequencies(p11, duffy);			
+					cat( "\tp11\t" + freq );
+				}else{
+					cat( "\tp11\t-1" );
+				}				
+				if (sim.generation > ---T_RHGwe--- ){
+					duffy = sim.mutationsOfType(m2);freq=sim.mutationFrequencies(p111, duffy);			
+					cat( "\tp111\t" + freq );
+				}else{
+					cat( "\tp111\t-1" );
+				}								
+				if (sim.generation > ---T_eAGR--- ){
+					duffy = sim.mutationsOfType(m2);freq=sim.mutationFrequencies(p12, duffy);			
+					cat( "\tp12\t" + freq );
+				}else{
+					cat( "\tp12\t-1" );
+				}	
+				if (sim.generation > ---T_BHG--- ){
+					duffy = sim.mutationsOfType(m2);freq=sim.mutationFrequencies(p10, duffy);			
+					cat( "\tp10\t" + freq );
+				}else{
+					cat( "\tp10\t-1" );
+				}		
+				if (sim.generation > ---T_OoA--- ){
+					duffy = sim.mutationsOfType(m2);freq=sim.mutationFrequencies(p2, duffy);			
+					cat( "\tp2\t" + freq );
+				}else{
+					cat( "\tp2\t-1" );
+				}				
+				if (sim.generation > ---T_EURASIA--- ){
+					duffy = sim.mutationsOfType(m2);freq=sim.mutationFrequencies(p3, duffy);			
+					cat( "\tp3\t" + freq );
+				}else{
+					cat( "\tp3\t-1" );
+				}
+				if (sim.generation >= $MUT_age ){
+					cat( "\n" );
+				}
+				
+				if (sim.generation == lastgeneration){
+					cat( "-------------\n");
+				}
+				
+		
+			}
+		}
+	}
+	//
+	//
+	//
+	//////////////////////////////////////////////////////////////////////////////////////
+	
+
+	//PRESENT DAY: Output and terminate.
+	5700 late() {
+		
+		//screen files ===================================================================
+	
+		mut = sim.mutationsOfType(m2);
+		pos=mut.position;
+		cat("position\t" + pos + "\n");
+		
+		freq=sim.mutationFrequencies(p1, mut);
+		cat("p1 freq\t" + freq + "\n");
+		freq=sim.mutationFrequencies(p2, mut);
+		cat("p2 freq\t" + freq + "\n");
+		freq=sim.mutationFrequencies(p3, mut);
+		cat("p3 freq\t" + freq + "\n");
+		freq=sim.mutationFrequencies(p10, mut);
+		cat("p10 freq\t" + freq + "\n");
+		freq=sim.mutationFrequencies(p11, mut);
+		cat("p11 freq\t" + freq + "\n");
+		freq=sim.mutationFrequencies(p111, mut);
+		cat("p111 freq\t" + freq + "\n");
+		freq=sim.mutationFrequencies(p12, mut);
+		cat("p12 freq\t" + freq + "\n");
+		
+		
+		cat("header1=");
+		cat("selage selint onsetfreq lastgen p1 p1 p1 p1 p1 p15 p15 p15 p15 p15 p16 p16 p16 p16 p16 p11 p11 p111 p111 p12 p12 p12 p10 p10 p2 p2 p2 p2 p2 p3 p3 p3 p3 p3\n");
+		cat("header2=");
+		cat("selage selint onsetfreq lastgen wAGR wAGR wAGR wAGR wAGR wBAN wBAN wBAN wBAN wBAN eBAN eBAN eBAN eBAN eBAN wRHG wRHG eRHG eRHG eAGR eAGR eAGR BHG BHG aEUR aEUR aEUR aEUR aEUR eASI eASI eASI eASI eASI\n");
+		
+		cat("frequencies=");
+		//params -------------------------------------------------------------------------
+		cat(selage + "\t");
+		tmp=selint/10;
+		cat(tmp + "\t");
+		cat(onsetfreq + "\t");
+		cat(sim.generation + "\t");	
+		//--------------------------------------------------------------------------------
+		
+		//frequencies --------------------------------------------------------------------
+		//		wAGR
+		freq=sim.mutationFrequencies(p1, mut);
+		cat(freq + "\t"); cat(freq + "\t"); cat(freq + "\t"); cat(freq + "\t"); cat(freq + "\t");			
+		//		wBNA
+		freq=sim.mutationFrequencies(p15, mut);
+		cat(freq + "\t"); cat(freq + "\t"); cat(freq + "\t"); cat(freq + "\t"); cat(freq + "\t");
+		//		eBAN
+		freq=sim.mutationFrequencies(p16, mut);
+		cat(freq + "\t"); cat(freq + "\t"); cat(freq + "\t"); cat(freq + "\t"); cat(freq + "\t");
+		//		wRHG
+		freq=sim.mutationFrequencies(p11, mut);
+		cat(freq + "\t"); cat(freq + "\t");
+		//		eRHG
+		freq=sim.mutationFrequencies(p111, mut);
+		cat(freq + "\t"); cat(freq + "\t");
+		//		eAGR
+		freq=sim.mutationFrequencies(p12, mut);
+		cat(freq + "\t"); cat(freq + "\t"); cat(freq + "\t");
+		//		BHG
+		freq=sim.mutationFrequencies(p10, mut);
+		cat(freq + "\t"); cat(freq + "\t");
+		//		aEUR
+		freq=sim.mutationFrequencies(p2, mut);
+		cat(freq + "\t"); cat(freq + "\t"); cat(freq + "\t"); cat(freq + "\t"); cat(freq + "\t");
+		//		eASI
+		freq=sim.mutationFrequencies(p3, mut);
+		cat(freq + "\t"); cat(freq + "\t"); cat(freq + "\t"); cat(freq + "\t"); cat(freq + "\t");	
+		//--------------------------------------------------------------------------------
+			
+		cat("\n");
+		//================================================================================
+		
+
+
+		//sample files ===================================================================			
+		p1.outputMSSample(120  ,filePath = "tmp_results.txt",append = T); // AFR
+		p2.outputMSSample(120  ,filePath = "tmp_results.txt",append = T); // EUR
+		p3.outputMSSample(120  ,filePath = "tmp_results.txt",append = T); // ASI
+		//================================================================================
+		
+		
+	}
+	
+	5700 {
+		sim.simulationFinished();
+	}
