@@ -2,9 +2,9 @@
 """
 Guillaume laval: 31/08/2026
 A Deep learning alforithm to jointly estimate
-- s (selection coefficient)
-- T	(osnset of selection)
-- p0(frequency at the onset of selection)
+- s  (selection coefficient)
+- T	 (onset of selection)
+- p0 (frequency at the onset of selection)
 """
 
 
@@ -39,7 +39,7 @@ from scipy import stats
 
 #############   LOADING MAIN SETTINGS       ##############################################
 #
-settings_main   ='SETTINGS_CNN_MAIN.txt'
+settings_main   ='SETTINGS_MAIN.txt'
 myfile = open(settings_main, "r")
 header = myfile.readline();
 ##### Reading the number of epochs for training
